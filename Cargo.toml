@@ -1,7 +1,8 @@
 [workspace]
 members = [
-    # "crates/sonus-cli",
-    "crates/sonus-core",
+    "crates/core/*",
+    "crates/adapters/audio-rodio",
+    "crates/apps/app-cli",
 ]
 resolver = "2"
 
@@ -15,7 +16,13 @@ repository = "https://github.com/arthurgorgonio/sonus"
 license = "MIT AND Apache-2.0"
 
 [workspace.dependencies]
-rodio = "0.22.2"
-rust-i18n = "4.1.0"
-criterion = { version = "0.8.2", features = ["html_reports"] }
+# Internal crates
+audio-rodio = { path = "crates/adapters/audio-rodio" }
 
+music-theory = { path = "crates/core/music-theory" }
+ear-training = { path = "crates/core/ear-training" }
+
+# External crates
+rand = "0.10.5"
+rodio = "0.22.2"
+thiserror = "2.0.24"
