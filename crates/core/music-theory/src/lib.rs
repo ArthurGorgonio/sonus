@@ -2,12 +2,18 @@
 pub struct MidiNote(pub u8);
 
 impl MidiNote {
+    const MAX_VALUE: u8 = 127;
+    pub const C4: u8 = 60;
     pub const A4: u8 = 69;
     pub const A4_FREQUENCY_HZ: f32 = 440.0;
     pub const SEMITONES_PER_OCTAVE: f32 = 12.0;
 
     pub fn new(note: u8) -> Option<Self> {
-        if note <= 127 { Some(Self(note)) } else { None }
+        if note <= Self::MAX_VALUE {
+            Some(Self(note))
+        } else {
+            None
+        }
     }
 
     pub fn to_frequency(self) -> f32 {
@@ -16,7 +22,7 @@ impl MidiNote {
     }
 
     pub fn transpose(&self, interval: Interval) -> Option<Self> {
-        Self::new(self.0.saturating_add(interval.semitones()))
+        self.0.checked_add(interval.semitones()).and_then(Self::new)
     }
 }
 
