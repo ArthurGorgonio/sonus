@@ -3,26 +3,55 @@ use ear_training::{AnswerInput, AudioPlayerPort, IntervalExercise, IntervalTrain
 use music_theory::Interval;
 use std::io::{self, Write};
 
+const PERCENTAGE_SCALE: i32 = 100;
+
 enum TrainerMode {
     Interval,
 }
 
-fn choose_trainer() -> TrainerMode {
+fn handle_user_input() -> io::Result<Option<String>> {
+    let mut input = String::new();
+    let input_bytes = io::stdin().read_line(&mut input)?;
+
+    if input_bytes == 0 {
+        return Ok(None);
+    }
+
+    Ok(Some(input.trim().to_string()))
+}
+
+fn session_summary(correct: i32, total: i32) {
+    if total == 0 {
+        println!("Fim do treino!\nNenhum exercício respondido.");
+        return;
+    }
+
+    let acc: i32 = correct * PERCENTAGE_SCALE / total;
+    println!(
+        "Fim do treino!\nPontuação final: {}/{} ({}%) acertos.",
+        correct, total, acc,
+    );
+}
+
+fn choose_trainer() -> io::Result<Option<TrainerMode>> {
     println!("Escolha o modo de treino:");
     println!("[1] Intervalos");
     print!("Opção (padrão 1): ");
     let _ = io::stdout().flush();
 
-    let mut input = String::new();
-    let _ = io::stdin().read_line(&mut input);
+    let Some(choice) = handle_user_input()? else {
+        return Ok(None);
+    };
 
-    match input.trim() {
+    let mode: TrainerMode = match choice.as_str() {
         "1" | "" => TrainerMode::Interval,
         _ => {
             println!("Opção inválida, iniciando modo Intervalos.");
             TrainerMode::Interval
         }
-    }
+    };
+
+    Ok(Some(mode))
 }
 
 fn print_multiple_choice_menu() {
@@ -44,9 +73,9 @@ fn run_interval_trainer_round<A: AudioPlayerPort>(
         print!("\nQual foi o intervalo? (número, 'R' para repetir, 'Q' para sair): ");
         let _ = io::stdout().flush();
 
-        let mut input = String::new();
-        let _ = io::stdin().read_line(&mut input);
-        let choice_str = input.trim();
+        let Some(choice_str) = handle_user_input()? else {
+            return Ok(None);
+        };
 
         if choice_str.eq_ignore_ascii_case("q") {
             return Ok(None);
@@ -94,12 +123,8 @@ fn run_session<A: AudioPlayerPort>(
 
         println!("Pontuação: {}/{} acertos.", correct, total)
     }
-    println!(
-        "Fim do treino!\nPontuação final: {}/{} ({}%) acertos.",
-        correct,
-        total,
-        correct * 100 / total
-    );
+
+    session_summary(correct, total);
 
     Ok(())
 }
@@ -109,7 +134,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("=== Sonus (cli) ===");
 
-    run_session(&audio, choose_trainer())?;
+    let Some(mode) = choose_trainer()? else {
+        println!("\nEncerrando o programa!");
+        return Ok(());
+    };
+
+    run_session(&audio, mode)?;
 
     Ok(())
 }
